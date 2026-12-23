@@ -1,0 +1,130 @@
+"use client";
+import Link from "next/link";
+import { useCallback,useEffect,useState } from "react";
+import { Header,LinkActions,Notice,Field,Overlay } from "./common";
+import { PaperGift,TreeScene,GiftShowcase } from "./scene";
+import { SenderFlow } from "./sender-flow";
+import { api,post,publicLink } from "@/lib/browser";
+import { revealLabel,occasionNames,type Tree,type Gift,type Message } from "@/lib/model";
+import { reminder,keepsake,replyCard } from "@/lib/exports";
+
+function timeLeft(tree:Tree) {
+  const seconds=Math.max(0,Math.floor((Date.parse(tree.revealAt)-Date.parse(tree.serverNow))/1000));
+  const days=Math.floor(seconds/86400);const hours=Math.floor(seconds%86400/3600);const mins=Math.floor(seconds%3600/60);
+  return days?`${days}d ${hours}h left`:hours?`${hours}h ${mins}m left`:seconds>59?`${mins}m left`:`${seconds}s left`;
+}
+export function TreeExperience({slug,ownerRoute=false}:{slug:string;ownerRoute?:boolean}) {
+  const [tree,setTree]=useState<Tree|null>(null);const [error,setError]=useState("");const [loading,setLoading]=useState(true);
+  const [sender,setSender]=useState(false);const [selected,setSelected]=useState<Gift|null>(null);
+  const [messages,setMessages]=useState<Message[]|null>(null);const [messageIndex,setMessageIndex]=useState(0);
+  const [panel,setPanel]=useState<"share"|"delete"|"report"|"reply"|"hide"|null>(null);
+  const [reason,setReason]=useState("");const [thanks,setThanks]=useState("");const [busy,setBusy]=useState(false);
+  const [opened,setOpened]=useState(false);
+  const refresh=useCallback(async()=>{
+    try{const value=await api<Tree>(`/api/trees/${slug}`);setTree(value);setError("");return value;}
+    catch(e){setError((e as Error).message);return null;}
+  },[slug]);
+  const load=useCallback(async()=>{
+    setLoading(true);setError("");
+    try{
+      if(ownerRoute&&location.hash){
+        const key=location.hash.slice(1);
+        await post("/api/session",{slug,key});
+        history.replaceState(null,"",location.pathname+location.search);
+      }
+      await refresh();
+    }catch(e){setError((e as Error).message);}finally{setLoading(false);}
+  },[ownerRoute,slug,refresh]);
+  useEffect(()=>{void load();},[load]);
+  useEffect(()=>{
+    if(!tree||tree.revealed)return;
+    const delay=Math.max(1000,Math.min(15000,Date.parse(tree.revealAt)-Date.parse(tree.serverNow)+100));
+    let stopped=false;
+    let timer:ReturnType<typeof setTimeout>;
+    async function update(){
+      clearTimeout(timer);
+      if (document.hidden || !navigator.onLine || stopped) return;
+      if (!await refresh() && !stopped) timer=setTimeout(update,30000);
+    }
+    timer=setTimeout(update,delay);
+    document.addEventListener("visibilitychange",update);
+    window.addEventListener("online",update);
+    return()=>{
+      stopped=true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange",update);
+      window.removeEventListener("online",update);
+    };
+  },[tree,refresh]);
+  const loadMessages=useCallback(async()=>{
+    try{const result=await api<{gifts:Message[]}>(`/api/trees/${slug}/messages`);setMessages(result.gifts);setMessageIndex(index=>Math.max(0,Math.min(index,result.gifts.length-1)));return result.gifts;}
+    catch(e){setError((e as Error).message);return [];}
+  },[slug]);
+  useEffect(()=>{if(tree?.revealed&&tree.isOwner)void loadMessages();},[tree?.revealed,tree?.isOwner,loadMessages]);
+  const isOwner=Boolean(tree?.isOwner);
+  function pick(gift:Gift){setSelected(gift);if(isOwner&&tree?.revealed&&messages){const index=messages.findIndex(item=>item.id===gift.id);if(index>=0){setMessageIndex(index);setOpened(true);}}}
+  async function action(kind:"hide"|"report"|"delete"){
+    setBusy(true);setError("");
+    try{
+      if(kind==="delete"){await api(`/api/trees/${slug}`,{method:"DELETE",body:JSON.stringify({confirm:true})});location.assign("/");return;}
+      if(!selected)return;
+      await post(`/api/gifts/${selected.id}/${kind}`,kind==="report"?{reason}:{});
+      setSelected(null);setPanel(null);setReason("");await refresh();if(tree?.revealed)await loadMessages();
+    }catch(e){setError((e as Error).message);}finally{setBusy(false);}
+  }
+  const current=messages?.[messageIndex];
+  async function exportReply(downloadOnly=false) {
+    if(!tree)return;
+    setBusy(true);setError("");
+    try{await replyCard(tree.ownerName,thanks,downloadOnly);setPanel(null);}
+    catch(e){setError((e as Error).message);}
+    finally{setBusy(false);}
+  }
+  if(!tree)return <><Header/><main data-pin="tree-loading" className="center-state"><h1 data-pin="tree-loading-title">{loading?"Opening the link…":"Tree unavailable"}</h1><Notice error={error}/>{!loading&&<button data-pin="retry-tree" className="primary" onClick={load}>Try again</button>}</main></>;
+  if(ownerRoute&&!isOwner)return <><Header/><main data-pin="owner-access-error" className="center-state"><h1 data-pin="access-title">Your private link is needed.</h1><p data-pin="access-note">Open the link you saved when you made your tree.</p><Link data-pin="visit-public-tree" href={`/t/${slug}`} className="secondary">View public tree</Link></main></>;
+  return <><Header/><main data-pin="tree-page" className={`tree-page ${tree.gifts.length>=40?"full-tree":""} ${sender?"with-sender":""}`}>
+    <div data-pin="tree-information" className="tree-information">
+      <span data-pin="occasion-name" className="section-kicker">{occasionNames[tree.occasion]}</span>
+      <h1 data-pin="tree-title">{tree.ownerName}’s tree.</h1>
+      <div data-pin="tree-opening" className="tree-opening"><span data-pin="opening-label">{tree.revealed?"Opened":"Opens"}</span><strong data-pin="opening-time">{revealLabel(tree.revealAt,tree.timezone)}</strong><span data-pin="opening-zone">({tree.timezone})</span></div>
+      <p data-pin="tree-count" className="tree-count">{tree.gifts.length} {tree.gifts.length===1?"gift":"gifts"} under the tree</p>
+      {!tree.revealed&&<p data-pin="countdown" className="muted">{timeLeft(tree)}</p>}
+      <Notice error={error}/>
+      {!tree.revealed&&(!isOwner||!ownerRoute)&&!sender&&<button data-pin="wrap-gift" className="primary full" disabled={tree.gifts.length>=40} onClick={()=>setSender(true)}>{tree.gifts.length>=40?"Tree is full":"Wrap a gift"}</button>}
+      {!isOwner&&tree.revealed&&<p data-pin="tree-opened-public" className="opened-note">This tree has been opened.</p>}
+      {isOwner&&!tree.revealed&&<div data-pin="owner-locked-actions" className="owner-actions">
+        <button data-pin="share-tree" className={ownerRoute?"primary full":"secondary full"} onClick={()=>setPanel("share")}>Share tree</button>
+        {ownerRoute&&!sender&&<button data-pin="wrap-gift" className="secondary full" disabled={tree.gifts.length>=40} onClick={()=>setSender(true)}>{tree.gifts.length>=40?"Tree is full":"Wrap a gift"}</button>}
+        <button data-pin="download-reminder" className="secondary full" onClick={()=>reminder(tree,slug)}>Add opening reminder</button>
+      </div>}
+      {isOwner&&tree.revealed&&<div data-pin="reveal-actions" className="owner-actions">
+        <button data-pin="open-gifts" className="primary full" disabled={!messages?.length} onClick={()=>{setOpened(true);setSelected(messages?.[messageIndex]||null);}}>{messages?.length?"Open gifts":"No gifts to open"}</button>
+        <button data-pin="reply-card" className="secondary full" onClick={()=>setPanel("reply")}>Make a thank-you card</button>
+        <button data-pin="keepsake" className="secondary full" disabled={!messages} onClick={()=>keepsake(tree,messages||[])}>Download keepsake</button>
+      </div>}
+      {isOwner&&<button data-pin="delete-tree" className="text-button danger" onClick={()=>setPanel("delete")}>Delete tree</button>}
+      {!isOwner&&<Link data-pin="make-own-tree" className="text-button" href="/">Make your own tree</Link>}
+    </div>
+    <TreeScene gifts={tree.gifts} onSelect={pick} selected={selected?.id} revealed={tree.revealed}/>
+    {selected&&!opened&&!sender&&<section data-pin="gift-selection" className="selection-panel"><PaperGift wrap={selected.wrap}/><p data-pin="gift-selection-label">Gift {selected.slot+1} · {tree.revealed?"Opened":"Sealed"}</p>{isOwner&&<button data-pin="hide-gift" className="secondary" onClick={()=>setPanel("hide")}>Hide gift</button>}<button data-pin="dismiss-selection" className="text-button" onClick={()=>setSelected(null)}>Close</button></section>}
+    {sender&&<Overlay pin="sender-overlay" label="Wrap a gift" onClose={()=>setSender(false)}><SenderFlow slug={slug} tree={tree} onClose={()=>setSender(false)} onSent={()=>void refresh()}/></Overlay>}
+    {isOwner&&opened&&current&&<Overlay pin="reveal-overlay" label="Open gifts" onClose={()=>setOpened(false)}><section data-pin="reveal-panel" className="flow-panel reveal-panel">
+      <button data-pin="close-reveal" className="text-button close" aria-label="Close gift" onClick={()=>{setOpened(false);setSelected(null);}}>×</button>
+      <p data-pin="reveal-progress" className="section-kicker">Gift {messageIndex+1} of {messages?.length}</p>
+      <div data-pin="unfolded-letter" className="letter unfolded" key={current.id}><GiftShowcase wrap={current.wrap} phase="opening"/><h2 data-pin="message-sender">From {current.senderName}</h2><p data-pin="revealed-message">{current.message}</p></div>
+      <div data-pin="reveal-navigation" className="button-row"><button data-pin="previous-gift" className="secondary" disabled={messageIndex===0} onClick={()=>setMessageIndex(i=>i-1)}>Previous</button><button data-pin="next-gift" className="primary" onClick={()=>messageIndex+1<(messages?.length||0)?setMessageIndex(i=>i+1):setOpened(false)}>{messageIndex+1<(messages?.length||0)?"Next gift":"Done"}</button></div>
+      <button data-pin="report-gift" className="text-button danger" onClick={()=>{setSelected(current);setPanel("report");}}>Report gift</button>
+      <button data-pin="hide-revealed-gift" className="text-button" onClick={()=>{setSelected(current);setPanel("hide");}}>Hide gift</button>
+    </section></Overlay>}
+    {panel&&<Overlay pin="owner-overlay" label={panel==="report"?"Report gift":panel==="delete"?"Delete tree":panel==="hide"?"Hide gift":panel==="share"?"Share tree":"Thank-you card"} top onClose={()=>setPanel(null)}><section data-pin="owner-panel" className="flow-panel small-panel">
+      <button data-pin="close-owner-panel" className="text-button close" aria-label="Close panel" onClick={()=>setPanel(null)}>×</button>
+      {panel==="share"&&<><h2 data-pin="share-panel-title">Share your tree.</h2><LinkActions url={publicLink(slug)} title={`${tree.ownerName}'s tree on Unopened`}/></>}
+      {panel==="delete"&&<><h2 data-pin="delete-panel-title">Delete this tree?</h2><p data-pin="delete-warning">All gifts and messages will be permanently deleted.</p><button data-pin="confirm-delete-tree" className="primary full" disabled={busy} onClick={()=>action("delete")}>Delete tree</button><button data-pin="cancel-delete-tree" className="secondary full" onClick={()=>setPanel(null)}>Cancel</button></>}
+      {panel==="hide"&&<><h2 data-pin="hide-panel-title">Hide this gift?</h2><p data-pin="hide-warning">It will be removed from the tree.</p><button data-pin="confirm-hide-gift" className="primary full" disabled={busy} onClick={()=>{setOpened(false);void action("hide");}}>Hide gift</button></>}
+      {panel==="report"&&<><h2 data-pin="report-panel-title">Report this gift.</h2><p data-pin="report-note">The gift will be hidden. Tell us what happened.</p><Field label="Reason" htmlFor="report-reason"><textarea data-pin="report-reason" id="report-reason" value={reason} maxLength={400} onChange={e=>setReason(e.target.value)} rows={4}/></Field><button data-pin="confirm-report" className="primary full" disabled={busy||!reason.trim()} onClick={()=>{setOpened(false);void action("report");}}>Report and hide</button></>}
+      {panel==="reply"&&<><h2 data-pin="reply-panel-title">A thank-you card.</h2><Field label="Your thank-you message" htmlFor="thanks"><textarea data-pin="thanks" id="thanks" maxLength={400} value={thanks} onChange={e=>setThanks(e.target.value)} rows={4}/></Field><button data-pin="share-reply-card" className="primary full" disabled={!thanks.trim()||busy} onClick={()=>exportReply()}>Share card</button><button data-pin="download-reply-card" className="secondary full" disabled={!thanks.trim()||busy} onClick={()=>exportReply(true)}>Download PNG</button></>}
+      <Notice error={error}/>
+    </section></Overlay>}
+  </main></>;
+}
+

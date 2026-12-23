@@ -1,0 +1,5 @@
+{
+  "regions": ["bom1"],"framework": "nextjs",
+  "crons": [{ "path": "/api/cron/purge", "schedule": "15 3 * * *" }]
+}
+

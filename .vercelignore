@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.env*
+tests/
+test-results/
+playwright-report/
+supabase/
+BUILD_SPEC.md
+README.md
+COPY.md
+*.tsbuildinfo
+vitest.config.ts
+playwright.config.ts
