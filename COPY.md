@@ -25,7 +25,7 @@ The build specification supplies the landing title, primary landing button, send
 
 ## Owner, reveal and export
 
-- Share tree. Add opening reminder. Share your tree.
+- Share tree. Share to Story. Add opening reminder. Share your tree. Instagram Story preview. Share this personalized 9:16 card to Instagram Story, then paste your public link as a Link Sticker. Share to Story. Download Story PNG. Copy public link. Public tree link. Public link only — your private key and messages are never included in this export.
 - Open gifts. No gifts to open. Gift {number} of {count}. From {name}. Previous. Next gift. Done.
 - Hide gift. Hide this gift? It will be removed from the tree.
 - Report gift. Report this gift. The gift will be hidden. Tell us what happened. Reason. Report and hide.

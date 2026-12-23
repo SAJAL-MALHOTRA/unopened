@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useCallback,useEffect,useState } from "react";
-import { Header,LinkActions,Notice,Field,Overlay } from "./common";
+import { Header,Notice,Field,Overlay } from "./common";
 import { PaperGift,TreeScene,GiftShowcase } from "./scene";
 import { SenderFlow } from "./sender-flow";
-import { api,post,publicLink } from "@/lib/browser";
+import { StoryShare } from "./story-share";
+import { api,post } from "@/lib/browser";
 import { revealLabel,occasionNames,type Tree,type Gift,type Message } from "@/lib/model";
 import { reminder,keepsake,replyCard } from "@/lib/exports";
 
@@ -91,6 +92,7 @@ export function TreeExperience({slug,ownerRoute=false}:{slug:string;ownerRoute?:
       {!tree.revealed&&<p data-pin="countdown" className="muted">{timeLeft(tree)}</p>}
       <Notice error={error}/>
       {!tree.revealed&&(!isOwner||!ownerRoute)&&!sender&&<button data-pin="wrap-gift" className="primary full" disabled={tree.gifts.length>=40} onClick={()=>setSender(true)}>{tree.gifts.length>=40?"Tree is full":"Wrap a gift"}</button>}
+      {!tree.revealed&&!isOwner&&!sender&&<button data-pin="public-share-story" className="secondary full" onClick={()=>setPanel("share")}>Share to Story</button>}
       {!isOwner&&tree.revealed&&<p data-pin="tree-opened-public" className="opened-note">This tree has been opened.</p>}
       {isOwner&&!tree.revealed&&<div data-pin="owner-locked-actions" className="owner-actions">
         <button data-pin="share-tree" className={ownerRoute?"primary full":"secondary full"} onClick={()=>setPanel("share")}>Share tree</button>
@@ -116,9 +118,9 @@ export function TreeExperience({slug,ownerRoute=false}:{slug:string;ownerRoute?:
       <button data-pin="report-gift" className="text-button danger" onClick={()=>{setSelected(current);setPanel("report");}}>Report gift</button>
       <button data-pin="hide-revealed-gift" className="text-button" onClick={()=>{setSelected(current);setPanel("hide");}}>Hide gift</button>
     </section></Overlay>}
-    {panel&&<Overlay pin="owner-overlay" label={panel==="report"?"Report gift":panel==="delete"?"Delete tree":panel==="hide"?"Hide gift":panel==="share"?"Share tree":"Thank-you card"} top onClose={()=>setPanel(null)}><section data-pin="owner-panel" className="flow-panel small-panel">
+    {panel&&<Overlay pin="owner-overlay" label={panel==="report"?"Report gift":panel==="delete"?"Delete tree":panel==="hide"?"Hide gift":panel==="share"?"Share tree":"Thank-you card"} top onClose={()=>setPanel(null)}><section data-pin="owner-panel" className={`flow-panel ${panel==="share"?"wide-panel":"small-panel"}`}>
       <button data-pin="close-owner-panel" className="text-button close" aria-label="Close panel" onClick={()=>setPanel(null)}>×</button>
-      {panel==="share"&&<><h2 data-pin="share-panel-title">Share your tree.</h2><LinkActions url={publicLink(slug)} title={`${tree.ownerName}'s tree on Unopened`}/></>}
+      {panel==="share"&&<><h2 data-pin="share-panel-title">Share your tree.</h2><StoryShare slug={slug} ownerName={tree.ownerName} occasion={tree.occasion} revealAt={tree.revealAt} timezone={tree.timezone} giftCount={tree.gifts.length}/></>}
       {panel==="delete"&&<><h2 data-pin="delete-panel-title">Delete this tree?</h2><p data-pin="delete-warning">All gifts and messages will be permanently deleted.</p><button data-pin="confirm-delete-tree" className="primary full" disabled={busy} onClick={()=>action("delete")}>Delete tree</button><button data-pin="cancel-delete-tree" className="secondary full" onClick={()=>setPanel(null)}>Cancel</button></>}
       {panel==="hide"&&<><h2 data-pin="hide-panel-title">Hide this gift?</h2><p data-pin="hide-warning">It will be removed from the tree.</p><button data-pin="confirm-hide-gift" className="primary full" disabled={busy} onClick={()=>{setOpened(false);void action("hide");}}>Hide gift</button></>}
       {panel==="report"&&<><h2 data-pin="report-panel-title">Report this gift.</h2><p data-pin="report-note">The gift will be hidden. Tell us what happened.</p><Field label="Reason" htmlFor="report-reason"><textarea data-pin="report-reason" id="report-reason" value={reason} maxLength={400} onChange={e=>setReason(e.target.value)} rows={4}/></Field><button data-pin="confirm-report" className="primary full" disabled={busy||!reason.trim()} onClick={()=>{setOpened(false);void action("report");}}>Report and hide</button></>}

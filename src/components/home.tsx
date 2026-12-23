@@ -4,7 +4,8 @@ import { useEffect,useState,useRef,type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Header,Field,LinkActions,Notice } from "@/components/common";
 import { LandingScene } from "@/components/scene";
-import { ownerLink,post,publicLink } from "@/lib/browser";
+import { StoryShare } from "@/components/story-share";
+import { ownerLink,post } from "@/lib/browser";
 import { type Occasion,occasions,occasionNames } from "@/lib/model";
 
 function inputDate(date:Date) {
@@ -66,7 +67,7 @@ export default function Home() {
       </nav>
     </footer></>:<main data-pin="owner-flow" className="flow-shell">
       <div data-pin="flow-illustration" className="flow-illustration"><LandingScene/></div>
-      <section data-pin="flow-panel" className="flow-panel" ref={flowPanel}>
+      <section data-pin="flow-panel" className={`flow-panel ${screen==="share"?"wide-panel":""}`} ref={flowPanel}>
         {screen==="create"&&<>
           <button data-pin="back-to-home" className="text-button back" onClick={()=>setScreen("landing")}>← Back</button>
           <h1 data-pin="create-title">Make your tree.</h1>
@@ -90,9 +91,9 @@ export default function Home() {
         {screen==="share"&&created&&<>
           <span data-pin="public-marker" className="section-kicker">Share with friends</span>
           <h1 data-pin="share-title">Your tree is ready.</h1>
-          <p data-pin="share-instruction">Send this link to friends so they can leave you a sealed gift.</p>
-          <LinkActions url={publicLink(created.slug)} title={`${name}'s tree on Unopened`}/>
-          <button data-pin="open-own-tree" className="primary full" onClick={()=>router.push(`/t/${created.slug}/open#${created.key}`)}>Open my tree</button>
+          <p data-pin="share-instruction">Send this link or share a Story card so friends can leave you a sealed gift.</p>
+          <StoryShare slug={created.slug} ownerName={name} occasion={occasion} openingDate={date} timezone={timezone} giftCount={0}/>
+          <button data-pin="open-own-tree" className="secondary full" onClick={()=>router.push(`/t/${created.slug}/open#${created.key}`)}>Open my tree</button>
         </>}
       </section>
     </main>}
