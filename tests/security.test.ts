@@ -1,5 +1,7 @@
 import { beforeEach,describe,expect,it,vi } from "vitest";
-import { newKey,keyHash,encrypt,decrypt,ownerSession,readOwnerSession,equalSecrets } from "../src/lib/security";
+import { newKey,keyHash,encrypt,decrypt,ownerSession,readOwnerSession,equalSecrets,ownerCookieName } from "../src/lib/security";
+import { ApiError,requireOwner } from "../src/lib/server";
+import type { NextRequest } from "next/server";
 import { keySchema,treeSchema,giftSchema,wrapSchema } from "../src/lib/validation";
 import { defaultWrap } from "../src/lib/model";
 import { randomUUID } from "node:crypto";
@@ -30,6 +32,18 @@ describe("seals and authorization",()=>{
     expect(readOwnerSession(token)).toBe("tree-a");
     expect(readOwnerSession(token)).not.toBe("tree-b");
     expect(readOwnerSession(token+"x")).toBeNull();
+  });
+  it("rejects anonymous or cross-tree requests on owner-only mutations",()=>{
+    const slug="TreeSlug01";
+    const cookie=ownerCookieName(slug);
+    const fakeReq=(cookies:Record<string,string>)=>({
+      cookies:{get:(name:string)=>cookies[name]?{value:cookies[name]}:undefined},
+    }) as unknown as NextRequest;
+
+    expect(()=>requireOwner(fakeReq({}),slug,"tree-a")).toThrow(ApiError);
+    expect(()=>requireOwner(fakeReq({[cookie]:ownerSession("tree-b")}),slug,"tree-a")).toThrow(ApiError);
+    expect(()=>requireOwner(fakeReq({[cookie]:"tampered.token"}),slug,"tree-a")).toThrow(ApiError);
+    expect(()=>requireOwner(fakeReq({[cookie]:ownerSession("tree-a")}),slug,"tree-a")).not.toThrow();
   });
 });
 describe("strict request validation",()=>{

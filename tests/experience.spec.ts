@@ -99,8 +99,17 @@ test("the owner can leave a gift from both the private and shared tree links",as
     await route.fulfill({status:201,json:{id:data.id,slot}});
   });
   for(const path of [`/t/${slug}/open`,`/t/${slug}`]){
+    const isPrivateRoute=path.endsWith("/open");
     await page.goto(path);
-    await expect(page.getByRole("button",{name:"Share tree"})).toBeVisible();
+    if(isPrivateRoute){
+      await expect(page.getByRole("button",{name:"Share tree"})).toBeVisible();
+      await expect(page.getByRole("button",{name:"Delete tree"})).toBeVisible();
+    }else{
+      await expect(page.getByRole("button",{name:"Share to Story"})).toBeVisible();
+      await expect(page.getByRole("link",{name:"Open owner view"})).toBeVisible();
+      await expect(page.getByRole("button",{name:"Delete tree"})).toHaveCount(0);
+      await expect(page.getByRole("button",{name:"Add opening reminder"})).toHaveCount(0);
+    }
     await page.getByRole("button",{name:"Wrap a gift"}).click();
     await page.getByLabel("Your name").fill("Maya");
     await page.getByLabel("Your message").fill("A wish for my own tree");
@@ -265,4 +274,37 @@ test("Instagram Story preview copies only the public link, falls back to PNG dow
   expect(exportLatin).not.toContain(ownerKey);
   expect(exportLatin).not.toContain(secretSender);
   expect(exportLatin).not.toContain(secretMessage);
+});
+
+test("public tree links never expose delete or owner moderation controls even when the browser holds an owner session",async({page})=>{
+  const giftId=randomUUID();
+  let messagesRequested=false;
+  await page.route(`**/api/trees/${slug}/messages`,route=>{
+    messagesRequested=true;
+    return route.fulfill({json:{gifts:[]}});
+  });
+
+  // Locked public link with an owner session cookie present (isOwner: true)
+  await page.route(`**/api/trees/${slug}`,route=>route.fulfill({
+    json:makeTree({isOwner:true,revealed:false,gifts:[{id:giftId,slot:0,wrap:defaultWrap}]}),
+  }));
+  await page.goto(`/t/${slug}`);
+  await expect(page.getByRole("button",{name:"Wrap a gift"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Delete tree"})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Add opening reminder"})).toHaveCount(0);
+  await page.getByRole("button",{name:"Gift 1"}).click();
+  await expect(page.locator('[data-pin="gift-selection-label"]')).toContainText("Gift 1");
+  await expect(page.getByRole("button",{name:"Hide gift"})).toHaveCount(0);
+
+  // Revealed public link with an owner session cookie present
+  await page.unroute(`**/api/trees/${slug}`);
+  await page.route(`**/api/trees/${slug}`,route=>route.fulfill({
+    json:makeTree({isOwner:true,revealed:true,gifts:[{id:giftId,slot:0,wrap:defaultWrap}]}),
+  }));
+  await page.goto(`/t/${slug}`);
+  await expect(page.locator('[data-pin="tree-opened-public"]')).toBeVisible();
+  await expect(page.getByRole("button",{name:"Delete tree"})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Open gifts"})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Download keepsake"})).toHaveCount(0);
+  expect(messagesRequested).toBe(false);
 });
