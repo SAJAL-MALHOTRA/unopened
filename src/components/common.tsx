@@ -6,8 +6,28 @@ import { shareLink,useOnline } from "@/lib/browser";
 import { type Wrap,shapes,papers,ribbons,paperColors,ribbonColors } from "@/lib/model";
 import {PaperGift,GiftShowcase} from "./scene";
 
+export function BrandMark() {
+  const clipId=useId();
+  return (
+    <svg data-pin="wordmark-mark" className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <defs data-pin="wordmark-defs">
+        <clipPath data-pin="wordmark-clip" id={clipId}>
+          <rect data-pin="wordmark-clip-rect" x="2" y="2" width="28" height="28" rx="7.5"/>
+        </clipPath>
+      </defs>
+      <g data-pin="wordmark-group" clipPath={`url(#${clipId})`}>
+        <rect data-pin="wordmark-body" x="2" y="2" width="28" height="28" fill="#213D31"/>
+        <path data-pin="wordmark-flap" d="M2 2 H30 V10.8 L16 19.2 L2 10.8 Z" fill="#2E5443"/>
+        <path data-pin="wordmark-base" d="M2 30 L16 19.2 L30 30 Z" fill="#193026"/>
+        <path data-pin="wordmark-crease" d="M2 10.8 L16 19.2 L30 10.8" fill="none" stroke="#FAFBF9" strokeWidth="1.75" strokeLinejoin="round"/>
+        <circle data-pin="wordmark-ring" cx="16" cy="18.7" r="5" fill="#FAFBF9"/>
+        <circle data-pin="wordmark-seal" cx="16" cy="18.7" r="3.5" fill="#D45D44"/>
+      </g>
+    </svg>
+  );
+}
 export function Header() {
-  return <header data-pin="header" className="header"><Link href="/" data-pin="wordmark" className="wordmark"><span data-pin="wordmark-mark" className="brand-mark" aria-hidden="true"/>Unopened</Link></header>;
+  return <header data-pin="header" className="header"><Link href="/" data-pin="wordmark" className="wordmark"><BrandMark/><span data-pin="wordmark-text">Unopened</span></Link></header>;
 }
 export function Notice({error}:{error?:string}) {
   const online=useOnline();

@@ -58,9 +58,9 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 
 /* Header */
 .header { max-width: 1440px; margin: auto; padding: 20px clamp(20px, 4.5vw, 56px); display: flex; align-items: center; }
-.wordmark { font-family: var(--font-display); font-size: 22px; color: var(--color-night); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; letter-spacing: -.02em; }
-.brand-mark { width: 14px; height: 14px; transform: rotate(45deg); background: var(--color-warm); position: relative; border-radius: 2px; }
-.brand-mark::after { content: ""; position: absolute; inset: 0 0 0 50%; background: #a8422d; border-radius: 0 2px 2px 0; }
+.wordmark { font-family: var(--font-display); font-size: 22px; color: var(--color-night); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; letter-spacing: -.025em; }
+.brand-mark { width: 28px; height: 28px; display: block; flex: none; filter: drop-shadow(0 2px 5px #1c362a24); transition: transform .2s cubic-bezier(.22,1,.36,1); }
+.wordmark:hover .brand-mark { transform: scale(1.06); }
 
 /* Buttons & Links */
 .primary, .secondary {
@@ -568,6 +568,6 @@ textarea { resize: vertical; line-height: 1.5; min-height: 108px; }
 }
 @media(prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .primary, .secondary, .text-button, .gift-target, .scene-rotation button { transition: none; }
+  .primary, .secondary, .text-button, .gift-target, .scene-rotation button, .brand-mark { transition: none; }
   .unfolded h2, .unfolded p { animation: none; }
 }

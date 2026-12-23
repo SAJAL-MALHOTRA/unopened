@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#15233b" rx="15"/><path d="M11 25h42v10H11zm3 13h36v16H14z" fill="#ff6b4a"/><path d="M32 54V23C5 22 22 1 32 23 42 1 59 22 32 23" stroke="#fff1d9" fill="none" stroke-width="5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="tile">
+      <rect x="2" y="2" width="60" height="60" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="2" y="2" width="60" height="60" fill="#213D31"/>
+    <path d="M2 2 H62 V21.5 L32 39.2 L2 21.5 Z" fill="#2E5443"/>
+    <path d="M2 62 L32 39.2 L62 62 Z" fill="#193026"/>
+    <path d="M2 21.5 L32 39.2 L62 21.5" fill="none" stroke="#FAFBF9" stroke-width="3.6" stroke-linejoin="round"/>
+    <circle cx="32" cy="38.2" r="10.4" fill="#FAFBF9"/>
+    <circle cx="32" cy="38.2" r="7.4" fill="#D45D44"/>
+  </g>
+</svg>

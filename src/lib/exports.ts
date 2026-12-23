@@ -157,6 +157,56 @@ function paintPaperGrain(ctx:CanvasRenderingContext2D,width:number,height:number
   ctx.restore();
 }
 
+function drawBrandMark(ctx:CanvasRenderingContext2D,x:number,y:number,size:number) {
+  const s=size/32;
+  ctx.save();
+  ctx.translate(x,y);
+  roundedRect(ctx,2*s,2*s,28*s,28*s,7.5*s);
+  ctx.clip();
+
+  ctx.fillStyle="#213D31";
+  ctx.fillRect(2*s,2*s,28*s,28*s);
+
+  ctx.fillStyle="#2E5443";
+  ctx.beginPath();
+  ctx.moveTo(2*s,2*s);
+  ctx.lineTo(30*s,2*s);
+  ctx.lineTo(30*s,10.8*s);
+  ctx.lineTo(16*s,19.2*s);
+  ctx.lineTo(2*s,10.8*s);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle="#193026";
+  ctx.beginPath();
+  ctx.moveTo(2*s,30*s);
+  ctx.lineTo(16*s,19.2*s);
+  ctx.lineTo(30*s,30*s);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle="#FAFBF9";
+  ctx.lineWidth=1.75*s;
+  ctx.lineJoin="round";
+  ctx.beginPath();
+  ctx.moveTo(2*s,10.8*s);
+  ctx.lineTo(16*s,19.2*s);
+  ctx.lineTo(30*s,10.8*s);
+  ctx.stroke();
+
+  ctx.fillStyle="#FAFBF9";
+  ctx.beginPath();
+  ctx.arc(16*s,18.7*s,5*s,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#D45D44";
+  ctx.beginPath();
+  ctx.arc(16*s,18.7*s,3.5*s,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 export async function renderStoryCard(data:StoryCardData):Promise<Blob> {
   const width=1080,height=1920;
   const canvas=document.createElement("canvas");
@@ -188,26 +238,18 @@ export async function renderStoryCard(data:StoryCardData):Promise<Blob> {
 
   // Quiet top editorial masthead (safely below IG username bar)
   ctx.save();
-  ctx.font='28px "Young Serif", Georgia, serif';
+  ctx.font='30px "Young Serif", Georgia, serif';
   const wordmark="Unopened";
   const wordWidth=ctx.measureText(wordmark).width;
-  const markSize=16;
-  const lockupWidth=markSize+14+wordWidth;
+  const markSize=38;
+  const lockupWidth=markSize+12+wordWidth;
   const startX=(width-lockupWidth)/2;
-  const markCenterX=startX+markSize/2;
-  const markCenterY=212;
-  ctx.save();
-  ctx.translate(markCenterX,markCenterY);
-  ctx.rotate(Math.PI/4);
-  ctx.fillStyle="#D45D44";
-  ctx.fillRect(-markSize/2,-markSize/2,markSize,markSize);
-  ctx.fillStyle="#A8422D";
-  ctx.fillRect(0,-markSize/2,markSize/2,markSize);
-  ctx.restore();
+  const lockupCenterY=212;
+  drawBrandMark(ctx,startX,lockupCenterY-markSize/2,markSize);
   ctx.fillStyle="#1C2A22";
   ctx.textAlign="left";
   ctx.textBaseline="middle";
-  ctx.fillText(wordmark,startX+markSize+14,markCenterY+1);
+  ctx.fillText(wordmark,startX+markSize+12,lockupCenterY+1);
   ctx.restore();
 
   // Occasion eyebrow
