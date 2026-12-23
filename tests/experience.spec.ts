@@ -107,7 +107,8 @@ test("the owner can leave a gift from both the private and shared tree links",as
       await expect(page.getByRole("button",{name:"Delete tree"})).toBeVisible();
     }else{
       await expect(page.getByRole("button",{name:"Share to Story"})).toBeVisible();
-      await expect(page.getByRole("link",{name:"Open owner view"})).toBeVisible();
+      await expect(page.getByRole("link",{name:"Make your own tree"})).toBeVisible();
+      await expect(page.getByRole("link",{name:"Open owner view"})).toHaveCount(0);
       await expect(page.getByRole("button",{name:"Delete tree"})).toHaveCount(0);
       await expect(page.getByRole("button",{name:"Add opening reminder"})).toHaveCount(0);
     }

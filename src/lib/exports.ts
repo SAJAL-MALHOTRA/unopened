@@ -135,6 +135,28 @@ function drawFallbackTree(ctx:CanvasRenderingContext2D,cx:number,cy:number) {
   ctx.restore();
 }
 
+function paintPaperGrain(ctx:CanvasRenderingContext2D,width:number,height:number) {
+  const tile=document.createElement("canvas");
+  tile.width=128;tile.height=128;
+  const tctx=tile.getContext("2d");
+  if(!tctx)return;
+  const imgData=tctx.createImageData(128,128);
+  let seed=2463534242;
+  for(let i=0;i<imgData.data.length;i+=4){
+    seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;
+    const v=seed&255;
+    imgData.data[i]=v;imgData.data[i+1]=v;imgData.data[i+2]=v;
+    imgData.data[i+3]=7;
+  }
+  tctx.putImageData(imgData,0,0);
+  const pattern=ctx.createPattern(tile,"repeat");
+  if(!pattern)return;
+  ctx.save();
+  ctx.fillStyle=pattern;
+  ctx.fillRect(0,0,width,height);
+  ctx.restore();
+}
+
 export async function renderStoryCard(data:StoryCardData):Promise<Blob> {
   const width=1080,height=1920;
   const canvas=document.createElement("canvas");
@@ -142,169 +164,148 @@ export async function renderStoryCard(data:StoryCardData):Promise<Blob> {
   const ctx=canvas.getContext("2d");
   if(!ctx)throw new Error("Couldn't create the Story preview.");
   await document.fonts.ready;
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
 
-  // Deep night base + soft radial studio ambiance
-  ctx.fillStyle="#15233B";
+  // Luminous light studio paper canvas
+  const base=ctx.createLinearGradient(0,0,0,height);
+  base.addColorStop(0,"#F4F5F0");
+  base.addColorStop(0.52,"#ECEFE9");
+  base.addColorStop(1,"#E3E7DF");
+  ctx.fillStyle=base;
   ctx.fillRect(0,0,width,height);
 
-  const glow=ctx.createRadialGradient(width/2,920,60,width/2,920,680);
-  glow.addColorStop(0,"rgba(48,79,124,0.52)");
-  glow.addColorStop(0.55,"rgba(28,47,78,0.28)");
-  glow.addColorStop(1,"rgba(21,35,59,0)");
-  ctx.fillStyle=glow;
+  // Soft studio daylight bloom behind the tree
+  const bloom=ctx.createRadialGradient(width/2,950,60,width/2,950,620);
+  bloom.addColorStop(0,"rgba(255,255,255,0.68)");
+  bloom.addColorStop(0.6,"rgba(255,255,255,0.18)");
+  bloom.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=bloom;
   ctx.fillRect(0,0,width,height);
 
-  const starGlow=ctx.createRadialGradient(width/2,700,10,width/2,700,260);
-  starGlow.addColorStop(0,"rgba(255,224,168,0.12)");
-  starGlow.addColorStop(1,"rgba(255,224,168,0)");
-  ctx.fillStyle=starGlow;
-  ctx.fillRect(0,0,width,height);
+  // Subtle cotton-paper grain for tactile print feel
+  paintPaperGrain(ctx,width,height);
 
-  // Architectural orbit ring echoing the landing studio
+  // Quiet top editorial masthead (safely below IG username bar)
   ctx.save();
-  ctx.strokeStyle="rgba(154,166,188,0.16)";
-  ctx.lineWidth=2;
-  ctx.beginPath();
-  ctx.arc(width/2,915,356,0,Math.PI*2);
-  ctx.stroke();
-  ctx.restore();
-
-  // Subtle stationery border frame
-  ctx.save();
-  roundedRect(ctx,46,46,width-92,height-92,36);
-  ctx.strokeStyle="rgba(154,166,188,0.18)";
-  ctx.lineWidth=2;
-  ctx.stroke();
-  ctx.restore();
-
-  // Top brand lockup (within Instagram Story safe zone)
-  ctx.save();
-  ctx.font='34px "Young Serif", Georgia, serif';
+  ctx.font='28px "Young Serif", Georgia, serif';
   const wordmark="Unopened";
   const wordWidth=ctx.measureText(wordmark).width;
-  const markSize=22;
-  const lockupWidth=markSize+18+wordWidth;
+  const markSize=16;
+  const lockupWidth=markSize+14+wordWidth;
   const startX=(width-lockupWidth)/2;
   const markCenterX=startX+markSize/2;
-  const markCenterY=196;
+  const markCenterY=212;
   ctx.save();
   ctx.translate(markCenterX,markCenterY);
   ctx.rotate(Math.PI/4);
-  ctx.fillStyle="#FF6B4A";
+  ctx.fillStyle="#D45D44";
   ctx.fillRect(-markSize/2,-markSize/2,markSize,markSize);
-  ctx.fillStyle="#B84D36";
+  ctx.fillStyle="#A8422D";
   ctx.fillRect(0,-markSize/2,markSize/2,markSize);
   ctx.restore();
-  ctx.fillStyle="#EEF1F4";
+  ctx.fillStyle="#1C2A22";
   ctx.textAlign="left";
   ctx.textBaseline="middle";
-  ctx.fillText(wordmark,startX+markSize+18,markCenterY+2);
+  ctx.fillText(wordmark,startX+markSize+14,markCenterY+1);
   ctx.restore();
 
-  // Accent rule + Occasion kicker
-  ctx.fillStyle="#FF6B4A";
-  ctx.fillRect(width/2-28,246,56,5);
-  ctx.fillStyle="#9AA6BC";
-  ctx.font='700 22px "Atkinson Hyperlegible", Arial, sans-serif';
+  // Occasion eyebrow
+  ctx.fillStyle="#637067";
+  ctx.font='700 19px "Atkinson Hyperlegible", Arial, sans-serif';
   ctx.textBaseline="alphabetic";
-  drawSpacedCenteredText(ctx,data.occasionLabel.toUpperCase(),width/2,298,4.5);
+  drawSpacedCenteredText(ctx,data.occasionLabel.toUpperCase(),width/2,318,5);
 
-  // Personalized owner headline with adaptive sizing
-  let titleSize=84;
+  // Large confident serif headline with adaptive sizing
+  let titleSize=94;
   let titleLines:string[]=[];
-  for(const size of [84,72,60]){
+  for(const size of [94,80,66]){
     titleSize=size;
     ctx.font=`${size}px "Young Serif", Georgia, serif`;
     titleLines=wrapCenteredLines(ctx,data.headline,880,2);
     const fits=titleLines.every(line=>ctx.measureText(line).width<=880);
-    if(fits&&(titleLines.length===1||size<=72))break;
+    if(fits&&(titleLines.length===1||size<=80))break;
   }
-  ctx.fillStyle="#EEF1F4";
+  ctx.fillStyle="#1C2A22";
   ctx.textAlign="center";
-  const lineHeight=Math.round(titleSize*1.12);
-  let titleY=titleLines.length===1?408:384;
+  const lineHeight=Math.round(titleSize*1.1);
+  let titleY=titleLines.length===1?426:402;
   for(const line of titleLines){
     ctx.fillText(line,width/2,titleY,880);
     titleY+=lineHeight;
   }
 
-  // Subtitle
-  ctx.fillStyle="#9AA6BC";
-  ctx.font='31px "Atkinson Hyperlegible", Arial, sans-serif';
+  // Calm subtitle
+  ctx.fillStyle="#5D6B62";
+  ctx.font='30px "Atkinson Hyperlegible", Arial, sans-serif';
   const subLines=wrapCenteredLines(ctx,data.subtitle,820,2);
-  let subY=titleLines.length===1?476:titleY+6;
+  let subY=titleLines.length===1?490:titleY+6;
   for(const line of subLines){
     ctx.fillText(line,width/2,subY,820);
-    subY+=42;
+    subY+=40;
   }
 
-  // Hero 3D studio tree render
-  const treeCenterY=925;
+  // Sculptural 3D studio tree centerpiece
+  const treeCenterY=965;
   const img=await loadStudioImage(data.imagePath)||await loadStudioImage("/empty-studio.png");
   if(img&&img.naturalWidth>0){
-    const drawW=670;
+    const drawW=828;
     const drawH=Math.round(drawW*(img.naturalHeight/img.naturalWidth));
     const drawX=Math.round((width-drawW)/2);
     const drawY=Math.round(treeCenterY-drawH/2);
-    // Soft grounding shadow under plinth
+
+    // Feathery natural daylight shadow under plinth
     ctx.save();
-    const shadow=ctx.createRadialGradient(width/2,drawY+drawH-76,40,width/2,drawY+drawH-76,270);
-    shadow.addColorStop(0,"rgba(7,13,24,0.52)");
-    shadow.addColorStop(1,"rgba(7,13,24,0)");
+    const shadow=ctx.createRadialGradient(width/2,drawY+drawH-92,30,width/2,drawY+drawH-92,360);
+    shadow.addColorStop(0,"rgba(28,42,34,0.18)");
+    shadow.addColorStop(0.55,"rgba(28,42,34,0.08)");
+    shadow.addColorStop(1,"rgba(28,42,34,0)");
     ctx.fillStyle=shadow;
     ctx.beginPath();
-    ctx.ellipse(width/2,drawY+drawH-76,275,70,0,0,Math.PI*2);
+    ctx.ellipse(width/2,drawY+drawH-92,370,84,0,0,Math.PI*2);
     ctx.fill();
     ctx.restore();
+
     ctx.drawImage(img,drawX,drawY,drawW,drawH);
   }else{
     drawFallbackTree(ctx,width/2,treeCenterY);
   }
 
-  // Opening date stationery card
-  const cardX=120,cardY=1286,cardW=840,cardH=166;
+  // Minimalist bottom editorial anchor (safely above IG bottom reply bar)
+  ctx.fillStyle="rgba(28,42,34,0.16)";
+  ctx.fillRect(width/2-48,1424,96,2);
+
+  ctx.fillStyle="#4F5D54";
+  ctx.font='27px "Atkinson Hyperlegible", Arial, sans-serif';
+  ctx.textAlign="center";
+  ctx.fillText(data.openingDetail,width/2,1478,860);
+
+  // Sleek evergreen link pill
+  ctx.font='700 25px "Atkinson Hyperlegible", Arial, sans-serif';
+  const urlWidth=Math.min(ctx.measureText(data.displayUrl).width,680);
+  const pillW=Math.max(460,Math.min(820,Math.round(urlWidth+96)));
+  const pillH=78;
+  const pillX=Math.round((width-pillW)/2);
+  const pillY=1516;
+
   ctx.save();
-  roundedRect(ctx,cardX,cardY,cardW,cardH,26);
-  ctx.fillStyle="rgba(238,241,244,0.065)";
+  ctx.shadowColor="rgba(28,54,42,0.18)";
+  ctx.shadowBlur=28;
+  ctx.shadowOffsetY=10;
+  roundedRect(ctx,pillX,pillY,pillW,pillH,pillH/2);
+  ctx.fillStyle="#213D31";
   ctx.fill();
-  ctx.strokeStyle="rgba(154,166,188,0.25)";
-  ctx.lineWidth=2;
-  ctx.stroke();
   ctx.restore();
 
-  ctx.fillStyle="#FF6B4A";
-  ctx.font='700 20px "Atkinson Hyperlegible", Arial, sans-serif';
-  drawSpacedCenteredText(ctx,"OPENS",width/2,cardY+42,4);
-
-  ctx.fillStyle="#EEF1F4";
-  ctx.font='42px "Young Serif", Georgia, serif';
+  ctx.fillStyle="#FAFBF9";
   ctx.textAlign="center";
-  ctx.fillText(data.openingDateLabel,width/2,cardY+96,cardW-64);
+  ctx.textBaseline="middle";
+  ctx.fillText(data.displayUrl,width/2,pillY+pillH/2+1,pillW-64);
 
-  ctx.fillStyle="#9AA6BC";
-  ctx.font='25px "Atkinson Hyperlegible", Arial, sans-serif';
-  ctx.fillText(data.openingDetail,width/2,cardY+136,cardW-64);
-
-  // Instagram Link Sticker drop zone (above Instagram bottom reply safe zone)
-  const stickerX=160,stickerY=1488,stickerW=760,stickerH=134;
-  ctx.save();
-  roundedRect(ctx,stickerX,stickerY,stickerW,stickerH,24);
-  ctx.fillStyle="rgba(255,107,74,0.08)";
-  ctx.fill();
-  ctx.setLineDash([12,10]);
-  ctx.strokeStyle="rgba(238,241,244,0.34)";
-  ctx.lineWidth=2.5;
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.fillStyle="#FF6B4A";
-  ctx.font='700 20px "Atkinson Hyperlegible", Arial, sans-serif';
-  drawSpacedCenteredText(ctx,data.stickerPrompt.toUpperCase(),width/2,stickerY+48,3.2);
-
-  ctx.fillStyle="#EEF1F4";
-  ctx.font='700 27px "Atkinson Hyperlegible", Arial, sans-serif';
-  ctx.textAlign="center";
-  ctx.fillText(data.displayUrl,width/2,stickerY+98,stickerW-56);
+  ctx.fillStyle="#738077";
+  ctx.font='21px "Atkinson Hyperlegible", Arial, sans-serif';
+  ctx.textBaseline="alphabetic";
+  ctx.fillText(data.stickerPrompt,width/2,1638,820);
 
   return await new Promise<Blob>((resolve,reject)=>
     canvas.toBlob(value=>value?resolve(value):reject(new Error("Couldn't create the Story image.")),"image/png"),

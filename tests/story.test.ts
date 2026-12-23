@@ -66,8 +66,8 @@ describe("Instagram Story export data and privacy boundaries", () => {
 
     expect(data.imagePath).toBe("/empty-studio.png");
     expect(data.openingDateLabel).toBe("1 January 2027");
-    expect(data.openingDetail).toBe("00:00 (Asia/Kolkata)");
-    expect(data.subtitle).toContain("wrapped message");
+    expect(data.openingDetail).toBe("Opens 1 January 2027 at midnight");
+    expect(data.subtitle).toContain("sealed note");
   });
 
   it("strips fragments, queries, and /open paths from slugs and public URLs", () => {

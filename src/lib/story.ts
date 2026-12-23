@@ -128,9 +128,9 @@ export function buildStoryCardData(input: StoryInput): StoryCardData {
   const headline = ownerName === "My" ? "My tree." : `${ownerName}\u2019s tree.`;
   const subtitle =
     giftCount > 0
-      ? `${giftCount} ${giftCount === 1 ? "gift" : "gifts"} waiting. Leave a sealed note too.`
-      : "Leave a little wrapped message before opening day.";
-  const openingDetail = `00:00 (${timezone})`;
+      ? `${giftCount} ${giftCount === 1 ? "gift" : "gifts"} waiting · leave a sealed note too.`
+      : "Leave a sealed note for opening day.";
+  const openingDetail = `Opens ${openingDateLabel} at midnight`;
 
   return Object.freeze({
     slug,
@@ -140,7 +140,7 @@ export function buildStoryCardData(input: StoryInput): StoryCardData {
     subtitle,
     openingDateLabel,
     openingDetail,
-    stickerPrompt: "Paste link sticker here",
+    stickerPrompt: "Tap link to wrap a gift",
     publicUrl,
     displayUrl,
     giftCount,
@@ -154,11 +154,9 @@ export function storyTextLines(data: StoryCardData): string[] {
     data.occasionLabel.toUpperCase(),
     data.headline,
     data.subtitle,
-    "OPENS",
-    data.openingDateLabel,
     data.openingDetail,
-    data.stickerPrompt.toUpperCase(),
     data.displayUrl,
+    data.stickerPrompt,
   ];
 }
 

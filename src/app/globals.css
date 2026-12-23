@@ -506,11 +506,11 @@ textarea { resize: vertical; line-height: 1.5; min-height: 108px; }
 .story-share { margin: 14px 0 6px; display: grid; gap: 14px; }
 .story-kicker { margin-bottom: 0; }
 .story-layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: center; }
-.story-frame { position: relative; width: 100%; aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; background: #15233b; box-shadow: 0 16px 36px #18231c2b, 0 0 0 1px #1c2a221c; }
+.story-frame { position: relative; width: 100%; aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; background: var(--color-canvas); box-shadow: 0 18px 40px #18231c1a, 0 0 0 1px #1c2a2216; }
 .story-chrome { position: absolute; inset: 10px 10px auto; z-index: 2; pointer-events: none; display: flex; gap: 4px; }
-.story-progress { flex: 1; height: 2.5px; border-radius: 999px; background: #eef1f480; }
+.story-progress { flex: 1; height: 2.5px; border-radius: 999px; background: #1c2a222e; }
 .story-preview-img { width: 100%; height: 100%; display: block; object-fit: cover; }
-.story-placeholder { width: 100%; height: 100%; display: grid; place-items: center; padding: 18px; text-align: center; color: #9aa6bc; font-size: 13.5px; background: radial-gradient(circle at 50% 45%, #284166 0%, #15233b 72%); }
+.story-placeholder { width: 100%; height: 100%; display: grid; place-items: center; padding: 18px; text-align: center; color: var(--color-slate); font-size: 13.5px; background: radial-gradient(circle at 50% 45%, #f4f6f2 0%, #e6eae2 78%); }
 .story-actions { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .story-actions .full { margin-top: 9px; }
 .story-guide { font-size: 14.5px; line-height: 1.5; color: var(--color-slate); margin-bottom: 4px; }

@@ -120,8 +120,7 @@ export function TreeExperience({slug,ownerRoute=false}:{slug:string;ownerRoute?:
           <button data-pin="keepsake" className="text-button tree-link" disabled={!messages} onClick={()=>keepsake(tree,messages||[])}>Download keepsake</button>
         </div>}
         {canManage&&<button data-pin="delete-tree" className="text-button tree-link danger" onClick={()=>setPanel("delete")}>Delete tree</button>}
-        {!canManage&&hasOwnerSession&&<Link data-pin="open-owner-view" className="text-button tree-link" href={`/t/${slug}/open`}>Open owner view</Link>}
-        {!canManage&&!hasOwnerSession&&<Link data-pin="make-own-tree" className="text-button tree-link" href="/">Make your own tree</Link>}
+        {!canManage&&<Link data-pin="make-own-tree" className="text-button tree-link" href="/">Make your own tree</Link>}
       </div>
     </div>
     <TreeScene gifts={tree.gifts} onSelect={pick} selected={selected?.id} revealed={tree.revealed}/>
