@@ -76,7 +76,7 @@ export class Stage {
     canvas.setAttribute("data-pin","three-canvas");canvas.setAttribute("aria-hidden","true");
     this.host.appendChild(canvas);
     if(kind==="tree")this.renderer.setClearColor(0x000000,0);
-    else this.scene.background=new T.Color("#ddd9d0");
+    else this.scene.background=new T.Color("#ecefe9");
     const pmrem=new T.PMREMGenerator(this.renderer);
     const radiance=studioRadiance();
     this.environment=pmrem.fromEquirectangular(radiance);
@@ -99,7 +99,7 @@ export class Stage {
     warm.position.set(2,2,5);this.scene.add(warm);
     this.scene.add(this.content);
     if(kind==="tree"){
-      const floor=new T.Mesh(new T.PlaneGeometry(20,20),new T.ShadowMaterial({color:"#080f1c",opacity:.32}));
+      const floor=new T.Mesh(new T.PlaneGeometry(20,20),new T.ShadowMaterial({color:"#1d2822",opacity:.16}));
       floor.rotation.x=-Math.PI/2;floor.position.y=-.23;floor.receiveShadow=true;this.scene.add(floor);
       const wood=grain("wood");
       const base=new T.Mesh(new T.CylinderGeometry(3.16,3.19,.23,96),new T.MeshStandardMaterial({color:"#635042",map:wood,bumpMap:wood,bumpScale:.035,roughness:.56}));
@@ -112,7 +112,7 @@ export class Stage {
       const tree=christmasTree(true,this.small);
       tree.position.set(0,.10,-.59);this.content.add(tree);
     }else{
-      const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({color:"#ddd9d0",roughness:.87}));
+      const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({color:"#ecefe9",roughness:.88}));
       floor.rotation.x=-Math.PI/2;floor.position.y=-.02;floor.receiveShadow=true;this.scene.add(floor);
       key.shadow.camera.left=-2;key.shadow.camera.right=2;key.shadow.camera.top=2;key.shadow.camera.bottom=-2;
     }

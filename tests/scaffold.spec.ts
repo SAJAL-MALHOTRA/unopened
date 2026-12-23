@@ -27,7 +27,7 @@ test("landing loads with the specified paper-night design", async ({ page }, tes
   const display = page.locator('[data-pin="landing-title"]');
   await expect(display).toHaveCSS("font-family", /Young Serif/);
   await expect(page.locator("body")).toHaveCSS("font-family", /Atkinson Hyperlegible/);
-  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(21, 35, 59)");
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(236, 239, 233)");
   const tokens = await page.evaluate(() => {
     const style = getComputedStyle(document.documentElement);
     return {
@@ -40,9 +40,9 @@ test("landing loads with the specified paper-night design", async ({ page }, tes
     };
   });
   expect(tokens).toMatchObject({
-    paper: "#eef1f4",
-    slate: "#9aa6bc",
-    accent: "#ff6b4a",
+    paper: "#fafbf9",
+    slate: "#637067",
+    accent: "#213d31",
     fontsLoaded: true,
     fits: true,
   });

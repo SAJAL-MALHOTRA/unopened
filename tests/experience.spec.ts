@@ -56,6 +56,7 @@ test("the 3D scene displays actual gifts and supports direct picking",async({pag
   await activateStudio(page);
   const bounds=await stage.boundingBox();
   if(!bounds)throw new Error("Missing 3D studio");
+  await page.screenshot({path:testInfo.outputPath("clean-tree-page.png")});
   await page.mouse.click(bounds.x+bounds.width*.477,bounds.y+bounds.height*.755);
   await expect(page.locator('[data-pin="gift-selection-label"]')).toContainText("Gift 1");
 });
