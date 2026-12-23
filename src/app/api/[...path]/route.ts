@@ -25,13 +25,13 @@ async function handle(request: NextRequest, context: Context) {
     const key = newKey();
     const created = await rpc("create_tree", {
       p_slug:newSlug(),p_owner_name:input.ownerName,p_occasion:input.occasion,p_date:input.date||null,
-      p_timezone:input.timezone,p_owner_key_hash:keyHash(key),p_short:input.reveal_in_seconds||null,p_rate_key:rateKey(request,"tree"),
+      p_timezone:input.timezone,p_owner_key_hash:keyHash(key),p_short:input.reveal_in_seconds||null,p_rate_key:rateKey(request,"tree",10),
     });
     return json({...created,key},201);
   }
   if (resource === "session" && !segment && method === "POST") {
     const input = await body(request,sessionSchema);
-    if (!await rpc("take_rate",{p_key:rateKey(request,"session"),p_minutes:1,p_limit:10})) fail("rate_limited");
+    if (!await rpc("take_rate",{p_key:rateKey(request,"session"),p_minutes:1,p_limit:20})) fail("rate_limited");
     const tree = await treeIdentity(input.slug);
     if (!equalSecrets(keyHash(input.key),tree.owner_key_hash)) fail("forbidden");
     if (!await rpc("public_tree",{p_slug:input.slug})) fail("not_found");
@@ -57,7 +57,7 @@ async function handle(request: NextRequest, context: Context) {
       const input = await body(request,giftSchema);
       const data = await rpc("create_gift",{
         p_slug:slug,p_id:input.id,p_edit_key_hash:keyHash(input.key),p_sender_name_enc:encrypt(input.senderName,`${input.id}:name`),
-        p_message_enc:encrypt(input.message,`${input.id}:message`),p_wrap:input.wrap,p_rate_key:rateKey(request,`gift:${slug}`),
+        p_message_enc:encrypt(input.message,`${input.id}:message`),p_wrap:input.wrap,p_rate_key:rateKey(request,`gift:${slug}`,15),
       });
       return json(data,data.retry?200:201);
     }

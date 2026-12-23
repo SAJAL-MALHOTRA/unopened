@@ -48,7 +48,17 @@ export function readOwnerSession(token: string | undefined) {
     return claims.tree_id as string;
   } catch { return null; }
 }
-export function rateKey(request: Request, scope: string) {
-  const ip = process.env.VERCEL ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown" : "local";
-  return `${scope}:${createHmac("sha256", secret("IP_HASH_SECRET")).update(ip).digest("hex")}`;
+function clientIp(request: Request) {
+  if (!process.env.VERCEL) return "local";
+  const raw =
+    request.headers.get("x-vercel-forwarded-for") ||
+    request.headers.get("x-real-ip") ||
+    request.headers.get("x-forwarded-for") ||
+    "";
+  return raw.split(",")[0]?.trim() || "unknown";
+}
+export function rateKey(request: Request, scope: string, windowMinutes?: number) {
+  const ip = clientIp(request);
+  const bucket = windowMinutes ? `:${Math.floor(Date.now() / (windowMinutes * 60_000))}` : "";
+  return `${scope}${bucket}:${createHmac("sha256", secret("IP_HASH_SECRET")).update(ip).digest("hex")}`;
 }

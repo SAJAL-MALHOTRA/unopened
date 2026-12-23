@@ -1,5 +1,5 @@
 import { beforeEach,describe,expect,it,vi } from "vitest";
-import { newKey,keyHash,encrypt,decrypt,ownerSession,readOwnerSession,equalSecrets,ownerCookieName } from "../src/lib/security";
+import { newKey,keyHash,encrypt,decrypt,ownerSession,readOwnerSession,equalSecrets,ownerCookieName,rateKey } from "../src/lib/security";
 import { ApiError,requireOwner } from "../src/lib/server";
 import type { NextRequest } from "next/server";
 import { keySchema,treeSchema,giftSchema,wrapSchema } from "../src/lib/validation";
@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 beforeEach(()=>{
   vi.stubEnv("ENCRYPTION_KEY",Buffer.alloc(32,42).toString("base64"));
   vi.stubEnv("SESSION_SECRET","test-only-session-secret");
+  vi.stubEnv("IP_HASH_SECRET","test-only-ip-secret");
 });
 describe("seals and authorization",()=>{
   it("generates canonical, independent 128-bit keys and stores a hash",()=>{
@@ -44,6 +45,17 @@ describe("seals and authorization",()=>{
     expect(()=>requireOwner(fakeReq({[cookie]:ownerSession("tree-b")}),slug,"tree-a")).toThrow(ApiError);
     expect(()=>requireOwner(fakeReq({[cookie]:"tampered.token"}),slug,"tree-a")).toThrow(ApiError);
     expect(()=>requireOwner(fakeReq({[cookie]:ownerSession("tree-a")}),slug,"tree-a")).not.toThrow();
+  });
+  it("hashes forwarded client IPs and buckets rate keys by window",()=>{
+    vi.stubEnv("VERCEL","1");
+    const reqA=new Request("https://example.com",{headers:{"x-forwarded-for":"203.0.113.10, 10.0.0.1"}});
+    const reqB=new Request("https://example.com",{headers:{"x-real-ip":"203.0.113.10"}});
+    const reqC=new Request("https://example.com",{headers:{"x-vercel-forwarded-for":"198.51.100.7"}});
+
+    expect(rateKey(reqA,"tree",10)).toBe(rateKey(reqB,"tree",10));
+    expect(rateKey(reqA,"tree",10)).not.toBe(rateKey(reqC,"tree",10));
+    expect(rateKey(reqA,"tree",10)).toMatch(/^tree:\d+:[a-f0-9]{64}$/);
+    expect(rateKey(reqA,"tree",10)).not.toContain("203.0.113.10");
   });
 });
 describe("strict request validation",()=>{
